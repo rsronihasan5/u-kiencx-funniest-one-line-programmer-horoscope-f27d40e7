@@ -33,11 +33,25 @@ def main() -> int:
     if not text.strip():
         print("error: entry is only whitespace", file=sys.stderr)
         return 1
+    # One line: no embedded newline or carriage return. The gate counts
+    # them as characters, and a horoscope is a single line; without this
+    # check a stray newline would slip through the gate.
+    if "\n" in text or "\r" in text:
+        print("error: entry must be a single line", file=sys.stderr)
+        return 1
+    text.encode("utf-8")  # raises if not valid UTF-8 text
     out_dir = "/output"
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8", newline="") as f:
+    tmp_path = path + ".tmp"
+    with open(tmp_path, "w", encoding="utf-8", newline="") as f:
         f.write(text)  # no trailing newline: the line is the whole entry
+    os.replace(tmp_path, path)
+    with open(path, "r", encoding="utf-8", newline="") as f:
+        written = f.read()
+    if written != text:
+        print("error: read-back mismatch", file=sys.stderr)
+        return 1
     return 0
 
 
